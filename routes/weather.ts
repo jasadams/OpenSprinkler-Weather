@@ -74,6 +74,7 @@ export async function httpJSONRequest(url: string, headers?, body?): Promise< an
 		return JSON.parse(data);
 	} catch (err) {
 		// Reject the promise if there was an error making the request or parsing the JSON.
+
 		throw err;
 	}
 }
@@ -124,7 +125,6 @@ function checkWeatherRestriction( adjustmentValue: number, weather: BaseWatering
 			return true;
 		}
 	}
-
 	return false;
 }
 

@@ -32,7 +32,7 @@ async function calculateEToWateringScale(
 	 */
 
 	// This will throw a CodedError if ETo data cannot be retrieved.
-	const etoData: EToData = await weatherProvider.getEToData( coordinates );
+	const etoData: any = await weatherProvider.getEToData( coordinates );
 
 	let baseETo: number;
 	// Default elevation is based on data from https://www.pnas.org/content/95/24/14009.
@@ -62,7 +62,9 @@ async function calculateEToWateringScale(
 			minH: Math.round( etoData.minHumidity ),
 			maxH: Math.round( etoData.maxHumidity ),
 			wind: Math.round( etoData.windSpeed * 10 ) / 10,
-			p: Math.round( etoData.precip * 100 ) / 100
+			p: Math.round( etoData.precip * 100 ) / 100,
+			pO: Math.round( etoData.precipObserved * 100) / 100,
+			pF: Math.round( etoData.precipForecast * 100) / 100
 		},
 		wateringData: etoData
 	}
@@ -230,6 +232,13 @@ export interface EToData extends BaseWateringData {
 	 * different height can be standardized to 2m using the `standardizeWindSpeed` function in EToAdjustmentMethod.
 	 */
 	windSpeed: number;
+
+}
+
+export interface BoMEtoData extends EToData {
+	precipObserved: number;
+
+	precipForecast: number;
 }
 
 const EToAdjustmentMethod: AdjustmentMethod = {

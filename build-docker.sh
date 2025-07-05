@@ -47,4 +47,5 @@ if ! grep 'HOST=0.0.0.0' .env > /dev/null ; then
   exit 1
 fi
 
-docker build -t opensprinkler-weather .
+docker build -t registry.yellowgorilla.net/opensprinkler-weather:latest .
+docker image push registry.yellowgorilla.net/opensprinkler-weather:latest

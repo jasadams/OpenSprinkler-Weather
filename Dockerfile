@@ -1,6 +1,6 @@
 FROM node
 
-EXPOSE 3000
+EXPOSE 3101
 
 RUN groupadd osweather && useradd --no-log-init -m -g osweather osweather
 USER osweather
