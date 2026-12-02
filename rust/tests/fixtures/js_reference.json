@@ -1,0 +1,218 @@
+[
+ {
+  "path": "/3?loc=-33.9465,151.1731&wto=\"baseETo\":0.2,\"elevation\":20",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&scale=172&tz=92&sunrise=338&sunset=1193&eip=3405803783&rawData={\"wp\":\"BoM\",\"eto\":0.345,\"radiation\":7.67,\"minT\":63,\"maxT\":95,\"minH\":41,\"maxH\":86,\"wind\":13.3,\"p\":0,\"pO\":0,\"pF\":0}&errCode=0"
+ },
+ {
+  "path": "/3?loc=-33.9465,151.1731&format=json&wto=\"baseETo\":0.2,\"elevation\":20",
+  "status": 200,
+  "content_type": "application/json; charset=utf-8",
+  "body": "{\"scale\":172,\"tz\":92,\"sunrise\":338,\"sunset\":1193,\"eip\":3405803783,\"rawData\":{\"wp\":\"BoM\",\"eto\":0.345,\"radiation\":7.67,\"minT\":63,\"maxT\":95,\"minH\":41,\"maxH\":86,\"wind\":13.3,\"p\":0,\"pO\":0,\"pF\":0},\"errCode\":0}"
+ },
+ {
+  "path": "/3?loc=-33.9465,151.1731&wto=\"baseETo\":0.2",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&scale=172&tz=92&sunrise=338&sunset=1193&eip=3405803783&rawData={\"wp\":\"BoM\",\"eto\":0.344,\"radiation\":7.67,\"minT\":63,\"maxT\":95,\"minH\":41,\"maxH\":86,\"wind\":13.3,\"p\":0,\"pO\":0,\"pF\":0}&errCode=0"
+ },
+ {
+  "path": "/3?loc=-33.9465,151.1731&wto=\\x22baseETo\\x22:0.1,\\x22elevation\\x22:250",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&scale=200&tz=92&sunrise=338&sunset=1193&eip=3405803783&rawData={\"wp\":\"BoM\",\"eto\":0.345,\"radiation\":7.67,\"minT\":63,\"maxT\":95,\"minH\":41,\"maxH\":86,\"wind\":13.3,\"p\":0,\"pO\":0,\"pF\":0}&errCode=0"
+ },
+ {
+  "path": "/3?loc=-33.9465,151.1731&wto=%22baseETo%22%3A0.3",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&scale=114&tz=92&sunrise=338&sunset=1193&eip=3405803783&rawData={\"wp\":\"BoM\",\"eto\":0.344,\"radiation\":7.67,\"minT\":63,\"maxT\":95,\"minH\":41,\"maxH\":86,\"wind\":13.3,\"p\":0,\"pO\":0,\"pF\":0}&errCode=0"
+ },
+ {
+  "path": "/3?loc=40.7128,-74.0060&wto=\"baseETo\":0.2",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&scale=114&tz=28&sunrise=423&sunset=990&eip=3405803783&rawData={\"wp\":\"BoM\",\"eto\":0.228,\"radiation\":2.08,\"minT\":63,\"maxT\":95,\"minH\":41,\"maxH\":86,\"wind\":13.3,\"p\":0,\"pO\":0,\"pF\":0}&errCode=0"
+ },
+ {
+  "path": "/3?loc=47.56,-52.71&wto=\"baseETo\":0.15,\"elevation\":100",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&scale=144&tz=34&sunrise=390&sunset=913&eip=3405803783&rawData={\"wp\":\"BoM\",\"eto\":0.217,\"radiation\":1.33,\"minT\":63,\"maxT\":95,\"minH\":41,\"maxH\":86,\"wind\":13.3,\"p\":0,\"pO\":0,\"pF\":0}&errCode=0"
+ },
+ {
+  "path": "/3?loc=28.6,77.2&wto=\"baseETo\":0.15",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&scale=168&tz=70&sunrise=418&sunset=1045&eip=3405803783&rawData={\"wp\":\"BoM\",\"eto\":0.253,\"radiation\":3.24,\"minT\":63,\"maxT\":95,\"minH\":41,\"maxH\":86,\"wind\":13.3,\"p\":0,\"pO\":0,\"pF\":0}&errCode=0"
+ },
+ {
+  "path": "/3?loc=-33.9,151.2&wto=\"baseETo\":0.0001",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&scale=200&tz=92&sunrise=338&sunset=1192&eip=3405803783&rawData={\"wp\":\"BoM\",\"eto\":0.344,\"radiation\":7.67,\"minT\":63,\"maxT\":95,\"minH\":41,\"maxH\":86,\"wind\":13.3,\"p\":0,\"pO\":0,\"pF\":0}&errCode=0"
+ },
+ {
+  "path": "/3?loc=-33.9,151.2&wto=\"baseETo\":5",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&scale=6&tz=92&sunrise=338&sunset=1192&eip=3405803783&rawData={\"wp\":\"BoM\",\"eto\":0.344,\"radiation\":7.67,\"minT\":63,\"maxT\":95,\"minH\":41,\"maxH\":86,\"wind\":13.3,\"p\":0,\"pO\":0,\"pF\":0}&errCode=0"
+ },
+ {
+  "path": "/131?loc=-33.9465,151.1731&wto=\"baseETo\":0.2",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&scale=172&tz=92&sunrise=338&sunset=1193&eip=3405803783&rawData={\"wp\":\"BoM\",\"eto\":0.344,\"radiation\":7.67,\"minT\":63,\"maxT\":95,\"minH\":41,\"maxH\":86,\"wind\":13.3,\"p\":0,\"pO\":0,\"pF\":0}&errCode=0"
+ },
+ {
+  "path": "/0?loc=-33.9465,151.1731",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&tz=92&sunrise=338&sunset=1193&eip=3405803783&rawData={\"wp\":\"Manual\"}&errCode=0"
+ },
+ {
+  "path": "/0?loc=-33.9465,151.1731&format=json",
+  "status": 200,
+  "content_type": "application/json; charset=utf-8",
+  "body": "{\"tz\":92,\"sunrise\":338,\"sunset\":1193,\"eip\":3405803783,\"rawData\":{\"wp\":\"Manual\"},\"errCode\":0}"
+ },
+ {
+  "path": "/0?loc=64.1,-21.9",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&tz=48&sunrise=648&sunset=948&eip=3405803783&rawData={\"wp\":\"Manual\"}&errCode=0"
+ },
+ {
+  "path": "/0?loc=-33.9465,151.1731&wto=\"pws\":\"IABC1\",\"key\":\"0123456789abcdef0123456789abcdef\"",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&tz=92&sunrise=338&sunset=1193&eip=3405803783&rawData={\"wp\":\"Manual\"}&errCode=0"
+ },
+ {
+  "path": "/0?loc=-33.9465,151.1731&wto=\"pws\":\"IA%20BC1\",\"key\":\"0123456789abcdef0123456789abcdef\"",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&errCode=30"
+ },
+ {
+  "path": "/0?loc=-33.9465,151.1731&wto=\"pws\":\"IABC1\",\"key\":\"nothex\"",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&errCode=31"
+ },
+ {
+  "path": "/3?loc=-33.9465,151.1731&wto=\"pws\":\"IABC1\",\"key\":\"0123456789abcdef0123456789abcdef\",\"baseETo\":1",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&errCode=33&scale=100"
+ },
+ {
+  "path": "/7?loc=-33.9,151.1",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&errCode=41&scale=100"
+ },
+ {
+  "path": "/4?loc=-33.9,151.1",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&errCode=41&scale=100"
+ },
+ {
+  "path": "/3?loc=-33.9,151.1",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&errCode=51&scale=100"
+ },
+ {
+  "path": "/3?loc=-33.9,151.1&wto=\"baseETo\":",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&errCode=50&scale=100"
+ },
+ {
+  "path": "/3?loc=-33.9,151.1&wto=%E0%A4%A",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&errCode=50&scale=100"
+ },
+ {
+  "path": "/3?loc=nowhere&wto=\"baseETo\":1",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&errCode=20&scale=100"
+ },
+ {
+  "path": "/0?loc=nowhere",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&errCode=20"
+ },
+ {
+  "path": "/0?loc=",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&errCode=22"
+ },
+ {
+  "path": "/0",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&errCode=22"
+ },
+ {
+  "path": "/3?loc=pws:KNYNEWYO1&wto=\"baseETo\":1",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&errCode=22&scale=100"
+ },
+ {
+  "path": "/weather3.py?loc=-33.9465,151.1731&wto=\"baseETo\":0.2",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&scale=172&tz=92&sunrise=338&sunset=1193&eip=3405803783&rawData={\"wp\":\"BoM\",\"eto\":0.344,\"radiation\":7.67,\"minT\":63,\"maxT\":95,\"minH\":41,\"maxH\":86,\"wind\":13.3,\"p\":0,\"pO\":0,\"pF\":0}&errCode=0"
+ },
+ {
+  "path": "/weather0.py?loc=-33.9465,151.1731",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&tz=92&sunrise=338&sunset=1193&eip=3405803783&rawData={\"wp\":\"Manual\"}&errCode=0"
+ },
+ {
+  "path": "/weather131.py?loc=-33.9465,151.1731&wto=\"baseETo\":0.2",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "&scale=172&tz=92&sunrise=338&sunset=1193&eip=3405803783&rawData={\"wp\":\"BoM\",\"eto\":0.344,\"radiation\":7.67,\"minT\":63,\"maxT\":95,\"minH\":41,\"maxH\":86,\"wind\":13.3,\"p\":0,\"pO\":0,\"pF\":0}&errCode=0"
+ },
+ {
+  "path": "/weatherData?loc=-33.9465,151.1731",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "Error: An error occurred while retrieving weather information from Apple."
+ },
+ {
+  "path": "/weatherData?loc=nowhere",
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "body": "Error: Unable to resolve location (Error)"
+ },
+ {
+  "path": "/baselineETo?loc=-33.9465,151.1731",
+  "status": 503,
+  "content_type": "text/html; charset=utf-8",
+  "body": "Baseline ETo calculation is currently unavailable."
+ },
+ {
+  "path": "/baselineETo?loc=nowhere",
+  "status": 503,
+  "content_type": "text/html; charset=utf-8",
+  "body": "Baseline ETo calculation is currently unavailable."
+ },
+ {
+  "path": "/nothing",
+  "status": 404,
+  "content_type": "text/html; charset=utf-8",
+  "body": "Error: Request not found"
+ }
+]
