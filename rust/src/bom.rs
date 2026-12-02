@@ -97,6 +97,9 @@ struct Observation {
     rain_trace: Option<String>,
     duration_from_local_9am_date: Option<f64>,
     cloud_oktas: Option<f64>,
+    cloud: Option<String>,
+    weather: Option<String>,
+    rain_hour: Option<f64>,
 }
 
 #[derive(Deserialize)]
@@ -106,19 +109,38 @@ struct ObservationFile {
 
 #[derive(Deserialize)]
 struct ObservationList {
+    header: Vec<ObservationHeader>,
+    data: Vec<Observation>,
+}
+
+/// The station an observation file is for.
+#[derive(Debug, Deserialize)]
+struct ObservationHeader {
+    name: String,
+    state: String,
+}
+
+/// A station's observations, newest first, as BoM publishes them.
+struct Observations {
+    station_name: String,
+    state: String,
     data: Vec<Observation>,
 }
 
 /// One forecast day. Only the fields the ETo calculation needs are kept.
 #[derive(Debug, Default, PartialEq)]
 struct ForecastDay {
+    /// Unix seconds of the start of the forecast period.
+    start: Option<i64>,
+    icon_code: Option<u32>,
+    precis: Option<String>,
     precipitation_min: Option<f64>,
     precipitation_max: Option<f64>,
     temperature_min: Option<f64>,
     temperature_max: Option<f64>,
 }
 
-fn parse_observations(tgz: &[u8], config: &BomConfig) -> Result<Vec<Observation>, ErrorCode> {
+fn parse_observations(tgz: &[u8], config: &BomConfig) -> Result<Observations, ErrorCode> {
     let file_name = format!("{}.{}.json", config.observation_product, config.station_id);
     let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(tgz));
     let entries = archive.entries().map_err(|_| ErrorCode::WeatherApiError)?;
@@ -131,7 +153,8 @@ fn parse_observations(tgz: &[u8], config: &BomConfig) -> Result<Vec<Observation>
         let mut json = Vec::new();
         entry.read_to_end(&mut json).map_err(|_| ErrorCode::WeatherApiError)?;
         let file: ObservationFile = serde_json::from_slice(&json).map_err(|_| ErrorCode::MissingWeatherField)?;
-        return Ok(file.observations.data);
+        let header = file.observations.header.into_iter().next().ok_or(ErrorCode::MissingWeatherField)?;
+        return Ok(Observations { station_name: header.name, state: header.state, data: file.observations.data });
     }
     Err(ErrorCode::MissingWeatherField)
 }
@@ -145,7 +168,16 @@ fn parse_forecast(xml: &str, config: &BomConfig) -> Result<Vec<ForecastDay>, Err
 
     let mut days = Vec::new();
     for period in area.children().filter(|n| n.has_tag_name("forecast-period")) {
-        let mut day = ForecastDay::default();
+        let start = period
+            .attribute("start-time-local")
+            .and_then(|t| DateTime::parse_from_rfc3339(t).ok())
+            .map(|t| t.timestamp());
+        let mut day = ForecastDay { start, ..Default::default() };
+        for text in period.children().filter(|n| n.has_tag_name("text")) {
+            if text.attribute("type") == Some("precis") {
+                day.precis = text.text().map(str::to_string);
+            }
+        }
         for element in period.children().filter(|n| n.has_tag_name("element")) {
             let text = element.text().unwrap_or("");
             match element.attribute("type") {
@@ -154,6 +186,7 @@ fn parse_forecast(xml: &str, config: &BomConfig) -> Result<Vec<ForecastDay>, Err
                     day.precipitation_min = Some(min);
                     day.precipitation_max = Some(max);
                 }
+                Some("forecast_icon_code") => day.icon_code = Some(parse_number(text)? as u32),
                 Some("air_temperature_minimum") => day.temperature_min = Some(parse_number(text)?),
                 Some("air_temperature_maximum") => day.temperature_max = Some(parse_number(text)?),
                 _ => {}
@@ -293,7 +326,135 @@ pub fn get_eto_data(
 ) -> Result<EToData, ErrorCode> {
     let forecast = parse_forecast(&source.forecast_xml()?, config)?;
     let observations = parse_observations(&source.observations_tgz()?, config)?;
-    build_eto_data(&observations, &forecast, now, latitude, longitude)
+    build_eto_data(&observations.data, &forecast, now, latitude, longitude)
+}
+
+/// Current conditions and forecast for the `/weatherData` endpoint.
+#[derive(Debug, PartialEq)]
+pub struct WeatherData {
+    /// Fahrenheit, rounded down.
+    pub temp: i64,
+    /// Percent, rounded down.
+    pub humidity: i64,
+    /// Miles per hour, rounded down.
+    pub wind: i64,
+    pub description: String,
+    /// An OpenWeatherMap icon code.
+    pub icon: String,
+    pub region: String,
+    pub city: String,
+    /// The first forecast day that has both temperatures: Fahrenheit, rounded down.
+    pub min_temp: i64,
+    pub max_temp: i64,
+    /// The middle of that day's forecast precipitation range, in inches.
+    pub precip: f64,
+    pub forecast: Vec<ForecastEntry>,
+}
+
+#[derive(Debug, PartialEq)]
+pub struct ForecastEntry {
+    pub temp_min: i64,
+    pub temp_max: i64,
+    pub date: i64,
+    pub icon: String,
+    pub description: String,
+}
+
+/// Maps a BoM forecast icon code (http://reg.bom.gov.au/info/forecast_icons.shtml) to an OpenWeatherMap icon.
+fn forecast_icon(code: u32) -> Result<&'static str, ErrorCode> {
+    Ok(match code {
+        1 => "01d",
+        2 => "01n",
+        3 => "02d",
+        4 => "04d",
+        6 | 9 | 10 | 13 => "50d",
+        8 | 12 => "10d",
+        11 | 17 | 18 => "09d",
+        14 | 15 => "13d",
+        16 | 19 => "11d",
+        _ => return Err(ErrorCode::MissingWeatherField),
+    })
+}
+
+/// The OpenWeatherMap icon for observed conditions.
+fn observed_icon(oktas: f64, raining: bool, daytime: bool) -> String {
+    let base = if raining {
+        "10"
+    } else if oktas <= 1.0 {
+        "01"
+    } else if oktas <= 3.0 {
+        "02"
+    } else if oktas <= 5.0 {
+        "03"
+    } else {
+        "04"
+    };
+    format!("{base}{}", if daytime { "d" } else { "n" })
+}
+
+fn build_weather_data(observations: &Observations, forecast: &[ForecastDay], latitude: f64, longitude: f64) -> Result<WeatherData, ErrorCode> {
+    // Not every half-hourly report includes every measurement, so each value comes from the newest report that has it.
+    let latest = |value: fn(&Observation) -> Option<f64>| observations.data.iter().find_map(value);
+    let temp = latest(|o| o.air_temp).ok_or(ErrorCode::MissingWeatherField)?;
+    let humidity = latest(|o| o.rel_hum).ok_or(ErrorCode::MissingWeatherField)?;
+    let wind = latest(|o| o.wind_spd_kmh).ok_or(ErrorCode::MissingWeatherField)?;
+    let sky = observations
+        .data
+        .iter()
+        .find(|o| o.cloud_oktas.is_some())
+        .ok_or(ErrorCode::MissingWeatherField)?;
+    let newest = observations.data.first().ok_or(ErrorCode::MissingWeatherField)?;
+
+    let sky_time = parse_time(&sky.aifstime_utc)?;
+    let daytime = crate::suncalc::sun_altitude(sky_time.timestamp_millis() as f64, latitude, longitude) > 0.0;
+    let raining = newest.rain_hour.is_some_and(|r| r > 0.0);
+    let description = sky
+        .weather
+        .iter()
+        .chain(sky.cloud.iter())
+        .find(|t| t.as_str() != "-")
+        .cloned()
+        .ok_or(ErrorCode::MissingWeatherField)?;
+
+    let mut days = Vec::new();
+    for day in forecast {
+        let (Some(min), Some(max)) = (day.temperature_min, day.temperature_max) else { continue };
+        days.push((day, min, max));
+    }
+    let (today, today_min, today_max) = *days.first().ok_or(ErrorCode::MissingWeatherField)?;
+    let precip = mm_to_inches((today.precipitation_min.unwrap_or(0.0) + today.precipitation_max.unwrap_or(0.0)) / 2.0);
+
+    let mut entries = Vec::new();
+    for (day, min, max) in days {
+        entries.push(ForecastEntry {
+            temp_min: celsius_to_fahrenheit(min).floor() as i64,
+            temp_max: celsius_to_fahrenheit(max).floor() as i64,
+            date: day.start.ok_or(ErrorCode::MissingWeatherField)?,
+            icon: forecast_icon(day.icon_code.ok_or(ErrorCode::MissingWeatherField)?)?.to_string(),
+            description: day.precis.clone().ok_or(ErrorCode::MissingWeatherField)?,
+        });
+    }
+
+    Ok(WeatherData {
+        temp: celsius_to_fahrenheit(temp).floor() as i64,
+        humidity: humidity.floor() as i64,
+        wind: kph_to_mph(wind).floor() as i64,
+        description,
+        icon: observed_icon(sky.cloud_oktas.unwrap_or(0.0), raining, daytime),
+        region: observations.state.clone(),
+        city: observations.station_name.clone(),
+        min_temp: celsius_to_fahrenheit(today_min).floor() as i64,
+        max_temp: celsius_to_fahrenheit(today_max).floor() as i64,
+        precip,
+        forecast: entries,
+    })
+}
+
+/// Retrieves BoM data and builds the current conditions and forecast for the given location.
+pub fn get_weather_data(source: &dyn BomSource, config: &BomConfig, latitude: f64, longitude: f64) -> Result<WeatherData, ErrorCode> {
+    let forecast = parse_forecast(&source.forecast_xml()?, config)?;
+    let observations = parse_observations(&source.observations_tgz()?, config)?;
+    build_weather_data(&observations, &forecast, latitude, longitude)
 }
 
 #[cfg(test)]
@@ -322,7 +483,10 @@ mod tests {
         let xml = include_str!("../tests/fixtures/IDN10064.xml");
         let days = parse_forecast(xml, &config()).unwrap();
         // Today has no temperatures; tomorrow does; the day after has a rain range.
-        assert_eq!(days[0], ForecastDay::default());
+        assert_eq!(days[0].temperature_min, None);
+        assert_eq!(days[0].icon_code, Some(2));
+        assert_eq!(days[0].precis.as_deref(), Some("Clear."));
+        assert_eq!(days[0].start, Some(1796187600)); // 2026-12-02T16:00:00+11:00
         assert_eq!(days[1].temperature_min, Some(23.0));
         assert_eq!(days[1].temperature_max, Some(35.0));
         assert_eq!(days[2].precipitation_min, Some(0.0));
@@ -346,6 +510,9 @@ mod tests {
             rain_trace: Some(rain.into()),
             duration_from_local_9am_date: Some(since_9am),
             cloud_oktas: None,
+            cloud: None,
+            weather: None,
+            rain_hour: None,
         }
     }
 
@@ -382,5 +549,47 @@ mod tests {
         let days = [ForecastDay::default(), ForecastDay::default()];
         let now = DateTime::from_timestamp(1796170000, 0).unwrap();
         assert_eq!(build_eto_data(&obs, &days, now, -33.9, 151.2).unwrap_err(), ErrorCode::MissingWeatherField);
+    }
+
+    fn fixture_observations() -> Observations {
+        let file: ObservationFile = serde_json::from_slice(include_bytes!("../tests/fixtures/IDN60910.94767.json")).unwrap();
+        let header = file.observations.header.into_iter().next().unwrap();
+        Observations { station_name: header.name, state: header.state, data: file.observations.data }
+    }
+
+    #[test]
+    fn builds_weather_data_from_fixtures() {
+        let days = parse_forecast(include_str!("../tests/fixtures/IDN10064.xml"), &config()).unwrap();
+        let data = build_weather_data(&fixture_observations(), &days, -33.9465, 151.1731).unwrap();
+        // 26.9C, 53%, 39km/h at Sydney Airport, clear sky at 19:00 local time in summer.
+        assert_eq!(data.temp, 80);
+        assert_eq!(data.humidity, 53);
+        assert_eq!(data.wind, 24);
+        assert_eq!(data.description, "Clear");
+        assert_eq!(data.icon, "01d");
+        assert_eq!(data.city, "Sydney Airport");
+        assert_eq!(data.region, "New South Wales");
+        // The first forecast day with temperatures is 3 December: 23-35C, no rain.
+        assert_eq!((data.min_temp, data.max_temp, data.precip), (73, 95, 0.0));
+        assert_eq!(data.forecast[0], ForecastEntry {
+            temp_min: 73,
+            temp_max: 95,
+            date: 1796216400, // 2026-12-03T00:00:00+11:00
+            icon: "02d".into(),
+            description: "Mostly sunny.".into(),
+        });
+        // 4 December: 25-38C, showers, 0 to 2mm.
+        assert_eq!(data.forecast[1].icon, "09d");
+        assert_eq!(data.forecast[1].temp_max, 100);
+        assert!(data.forecast.len() >= 5);
+    }
+
+    #[test]
+    fn maps_icons() {
+        assert_eq!(forecast_icon(16), Ok("11d"));
+        assert_eq!(forecast_icon(5), Err(ErrorCode::MissingWeatherField));
+        assert_eq!(observed_icon(0.0, false, false), "01n");
+        assert_eq!(observed_icon(8.0, false, true), "04d");
+        assert_eq!(observed_icon(2.0, true, true), "10d");
     }
 }
