@@ -136,6 +136,7 @@ fn weather_data_json(time: &TimeData, weather: &bom::WeatherData, latitude: f64,
     body.insert("temp".into(), Value::from(weather.temp));
     body.insert("humidity".into(), Value::from(weather.humidity));
     body.insert("wind".into(), Value::from(weather.wind));
+    body.insert("raining".into(), Value::from(weather.raining));
     body.insert("description".into(), Value::from(weather.description.as_str()));
     body.insert("icon".into(), Value::from(weather.icon.as_str()));
     body.insert("region".into(), Value::from(weather.region.as_str()));
@@ -150,6 +151,7 @@ fn weather_data_json(time: &TimeData, weather: &bom::WeatherData, latitude: f64,
             let mut entry = Map::new();
             entry.insert("temp_min".into(), Value::from(day.temp_min));
             entry.insert("temp_max".into(), Value::from(day.temp_max));
+            entry.insert("precip".into(), json_number(day.precip));
             entry.insert("date".into(), Value::from(day.date));
             entry.insert("icon".into(), Value::from(day.icon.as_str()));
             entry.insert("description".into(), Value::from(day.description.as_str()));
@@ -157,6 +159,9 @@ fn weather_data_json(time: &TimeData, weather: &bom::WeatherData, latitude: f64,
         })
         .collect();
     body.insert("forecast".into(), Value::Array(forecast));
+    let mut attribution = Map::new();
+    attribution.insert("url".into(), Value::from("http://www.bom.gov.au/other/copyright.shtml"));
+    body.insert("attribution".into(), Value::Object(attribution));
     body.insert("location".into(), Value::Array(vec![json_number(latitude), json_number(longitude)]));
     Value::Object(body).to_string()
 }

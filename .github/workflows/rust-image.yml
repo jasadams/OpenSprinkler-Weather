@@ -15,7 +15,7 @@ jobs:
         working-directory: rust
 
   publish:
-    # Only tags publish an image: pushing rust-v2.1.0 publishes ghcr.io/<owner>/opensprinkler-weather-bom:2.1.0.
+    # Only tags publish an image: pushing rust-v2.1.1 publishes ghcr.io/<owner>/opensprinkler-weather-bom:2.1.0.
     if: startsWith(github.ref, 'refs/tags/rust-v')
     needs: test
     runs-on: ubuntu-latest

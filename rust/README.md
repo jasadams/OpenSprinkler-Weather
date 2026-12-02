@@ -17,9 +17,9 @@ curl -g 'http://localhost:3000/3?loc=-33.9465,151.1731&wto="baseETo":0.2,"elevat
 | Request | Behaviour |
 | --- | --- |
 | `GET /weatherN.py`, `GET /N` | Watering scale. `N` is the adjustment method, with bit 7 set for the California restriction. Same query parameters (`loc`, `wto`, `format`) and response fields as the original. |
-| `GET /weatherData` | Current conditions and forecast as JSON (same fields as the other providers: `temp`, `humidity`, `wind`, `description`, `icon`, `city`, `minTemp`, `maxTemp`, `precip`, `forecast[]`, plus time data and `location`). Built from the BoM files: each current value is the newest report that has it, `icon` is an OpenWeatherMap code, and `minTemp`/`maxTemp`/`precip` come from the first forecast day that has both temperatures. Failures are plain text starting `Error:`. The original's BoM provider called Apple WeatherKit here and always failed. |
+| `GET /weatherData` | Current conditions and forecast as JSON (same fields as upstream v3: `temp`, `humidity`, `wind`, `raining`, `description`, `icon`, `city`, `minTemp`, `maxTemp`, `precip`, `forecast[]` with per-day `precip`, `attribution` (BoM's copyright page), plus time data and `location`; upstream's `ttl` is not sent). Built from the BoM files: each current value is the newest report that has it, `icon` is an OpenWeatherMap code, and `minTemp`/`maxTemp`/`precip` come from the first forecast day that has both temperatures. Failures are plain text starting `Error:`. The original's BoM provider called Apple WeatherKit here and always failed. |
 | `GET /baselineETo` | Average daily ETo for `loc`, read from `Baseline_ETo_Data.bin` (see `baselineEToData/README.md`). `503` when the file is missing. |
-| `GET /` | `OpenSprinkler Weather Service v2.1.0` |
+| `GET /` | `OpenSprinkler Weather Service v2.1.1` |
 
 Adjustment methods: `0` manual and `3` ETo work. `1` (Zimmerman) and `2` (rain delay) need current conditions
 the BoM provider cannot supply and answer `errCode=40`, as does a restriction flag on method `0`.
