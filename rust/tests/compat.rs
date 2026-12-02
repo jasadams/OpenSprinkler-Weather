@@ -154,8 +154,8 @@ async fn weather_data_has_current_conditions_and_forecast() {
     let keys: Vec<&str> = body.as_object().unwrap().keys().map(String::as_str).collect();
     assert_eq!(
         keys,
-        ["timezone", "sunrise", "sunset", "weatherProvider", "temp", "humidity", "wind", "description", "icon", "region",
-            "city", "minTemp", "maxTemp", "precip", "forecast", "location"]
+        ["timezone", "sunrise", "sunset", "weatherProvider", "temp", "humidity", "wind", "raining", "description", "icon", "region",
+            "city", "minTemp", "maxTemp", "precip", "forecast", "attribution", "location"]
     );
     assert_eq!(body["timezone"], 660);
     assert_eq!(body["sunrise"], 338);
@@ -163,11 +163,15 @@ async fn weather_data_has_current_conditions_and_forecast() {
     assert_eq!(body["temp"], 80);
     assert_eq!(body["humidity"], 53);
     assert_eq!(body["wind"], 24);
+    assert_eq!(body["raining"], false);
+    assert_eq!(body["attribution"]["url"], "http://www.bom.gov.au/other/copyright.shtml");
     assert_eq!(body["city"], "Sydney Airport");
     assert_eq!(body["minTemp"], 73);
     assert_eq!(body["maxTemp"], 95);
     assert_eq!(body["precip"], 0);
     assert_eq!(body["forecast"][0]["date"], 1796216400);
+    let day_keys: Vec<&str> = body["forecast"][0].as_object().unwrap().keys().map(String::as_str).collect();
+    assert_eq!(day_keys, ["temp_min", "temp_max", "precip", "date", "icon", "description"]);
     assert_eq!(body["forecast"][0]["icon"], "02d");
     assert_eq!(body["location"], serde_json::json!([-33.9465, 151.1731]));
 }
@@ -218,7 +222,7 @@ async fn restriction_flag_stops_watering_when_rain_is_expected() {
 async fn root_cors_and_not_found() {
     let app = serve(Box::new(FixtureSource)).await;
     let reply = send(app, "GET", "/").await;
-    assert_eq!(reply.body, "OpenSprinkler Weather Service v2.1.0");
+    assert_eq!(reply.body, "OpenSprinkler Weather Service v2.1.1");
     assert_eq!(reply.content_type.as_deref(), Some("text/html; charset=utf-8"));
 
     let reply = send(app, "OPTIONS", "/weatherData").await;

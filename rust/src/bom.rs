@@ -338,6 +338,8 @@ pub struct WeatherData {
     pub humidity: i64,
     /// Miles per hour, rounded down.
     pub wind: i64,
+    /// Whether the newest observation reports rain in the last hour.
+    pub raining: bool,
     pub description: String,
     /// An OpenWeatherMap icon code.
     pub icon: String,
@@ -355,6 +357,8 @@ pub struct WeatherData {
 pub struct ForecastEntry {
     pub temp_min: i64,
     pub temp_max: i64,
+    /// The middle of the forecast precipitation range, in inches.
+    pub precip: f64,
     pub date: i64,
     pub icon: String,
     pub description: String,
@@ -429,6 +433,7 @@ fn build_weather_data(observations: &Observations, forecast: &[ForecastDay], lat
         entries.push(ForecastEntry {
             temp_min: celsius_to_fahrenheit(min).floor() as i64,
             temp_max: celsius_to_fahrenheit(max).floor() as i64,
+            precip: mm_to_inches((day.precipitation_min.unwrap_or(0.0) + day.precipitation_max.unwrap_or(0.0)) / 2.0),
             date: day.start.ok_or(ErrorCode::MissingWeatherField)?,
             icon: forecast_icon(day.icon_code.ok_or(ErrorCode::MissingWeatherField)?)?.to_string(),
             description: day.precis.clone().ok_or(ErrorCode::MissingWeatherField)?,
@@ -439,6 +444,7 @@ fn build_weather_data(observations: &Observations, forecast: &[ForecastDay], lat
         temp: celsius_to_fahrenheit(temp).floor() as i64,
         humidity: humidity.floor() as i64,
         wind: kph_to_mph(wind).floor() as i64,
+        raining,
         description,
         icon: observed_icon(sky.cloud_oktas.unwrap_or(0.0), raining, daytime),
         region: observations.state.clone(),
@@ -574,12 +580,15 @@ mod tests {
         assert_eq!(data.forecast[0], ForecastEntry {
             temp_min: 73,
             temp_max: 95,
+            precip: 0.0,
             date: 1796216400, // 2026-12-03T00:00:00+11:00
             icon: "02d".into(),
             description: "Mostly sunny.".into(),
         });
         // 4 December: 25-38C, showers, 0 to 2mm.
         assert_eq!(data.forecast[1].icon, "09d");
+        assert!((data.forecast[1].precip - mm_to_inches(1.0)).abs() < 1e-12);
+        assert!(!data.raining);
         assert_eq!(data.forecast[1].temp_max, 100);
         assert!(data.forecast.len() >= 5);
     }
