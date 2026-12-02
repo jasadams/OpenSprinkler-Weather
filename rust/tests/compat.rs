@@ -144,12 +144,41 @@ async fn matches_the_original_service() {
 }
 
 #[tokio::test]
-async fn weather_data_reports_that_the_provider_cannot_supply_it() {
+async fn weather_data_has_current_conditions_and_forecast() {
     let app = serve(Box::new(FixtureSource)).await;
     let reply = send(app, "GET", "/weatherData?loc=-33.9465,151.1731").await;
     assert_eq!(reply.status, 200);
-    assert_eq!(reply.body, "Error: Selected WeatherProvider does not support getWeatherData");
+    assert_eq!(reply.content_type.as_deref(), Some("application/json; charset=utf-8"));
     assert_eq!(reply.header("access-control-allow-origin"), Some("*"));
+    let body: serde_json::Value = serde_json::from_str(&reply.body).unwrap();
+    let keys: Vec<&str> = body.as_object().unwrap().keys().map(String::as_str).collect();
+    assert_eq!(
+        keys,
+        ["timezone", "sunrise", "sunset", "weatherProvider", "temp", "humidity", "wind", "description", "icon", "region",
+            "city", "minTemp", "maxTemp", "precip", "forecast", "location"]
+    );
+    assert_eq!(body["timezone"], 660);
+    assert_eq!(body["sunrise"], 338);
+    assert_eq!(body["weatherProvider"], "BoM");
+    assert_eq!(body["temp"], 80);
+    assert_eq!(body["humidity"], 53);
+    assert_eq!(body["wind"], 24);
+    assert_eq!(body["city"], "Sydney Airport");
+    assert_eq!(body["minTemp"], 73);
+    assert_eq!(body["maxTemp"], 95);
+    assert_eq!(body["precip"], 0);
+    assert_eq!(body["forecast"][0]["date"], 1796216400);
+    assert_eq!(body["forecast"][0]["icon"], "02d");
+    assert_eq!(body["location"], serde_json::json!([-33.9465, 151.1731]));
+}
+
+#[tokio::test]
+async fn weather_data_errors_are_plain_text() {
+    let app = serve(Box::new(FailingSource)).await;
+    let reply = send(app, "GET", "/weatherData?loc=-33.9465,151.1731").await;
+    assert_eq!(reply.body, "Error: An error occurred while retrieving weather information from BoM.");
+    let reply = send(app, "GET", "/weatherData?loc=nowhere").await;
+    assert_eq!(reply.body, "Error: Unable to resolve location (Error)");
 }
 
 #[tokio::test]
@@ -189,7 +218,7 @@ async fn restriction_flag_stops_watering_when_rain_is_expected() {
 async fn root_cors_and_not_found() {
     let app = serve(Box::new(FixtureSource)).await;
     let reply = send(app, "GET", "/").await;
-    assert_eq!(reply.body, "OpenSprinkler Weather Service v2.0.6");
+    assert_eq!(reply.body, "OpenSprinkler Weather Service v2.1.0");
     assert_eq!(reply.content_type.as_deref(), Some("text/html; charset=utf-8"));
 
     let reply = send(app, "OPTIONS", "/weatherData").await;

@@ -2,11 +2,13 @@
 //! dispatched here by hand to keep the same matching rules.
 
 use crate::baseline::Baseline;
+use crate::bom;
 use crate::bom::{BomConfig, BomSource};
 use crate::http::{Request, Response};
 use crate::jsnum::{json_number, round_to};
 use crate::location::resolve_coordinates;
-use crate::timedata::get_time_data;
+use crate::error::ErrorCode;
+use crate::timedata::{get_time_data, TimeData};
 use crate::watering::{self, Context, WateringRequest};
 use chrono::{DateTime, Utc};
 use regex::Regex;
@@ -48,7 +50,7 @@ pub async fn dispatch(state: Arc<AppState>, request: Request) -> Response {
             return preflight(request.header("access-control-request-headers"));
         }
         if get {
-            return with_cors(weather_data(&state, query));
+            return with_cors(weather_data(state, query.to_string()).await);
         }
     }
     if get && path == "/" {
@@ -95,18 +97,68 @@ async fn watering_response(state: Arc<AppState>, digits: String, query: String, 
     }
 }
 
-/// `/weatherData`. The BoM provider has no current-conditions implementation, so after resolving the location
-/// this reports that the provider does not support it, as the original provider base class does.
-fn weather_data(state: &AppState, query: &str) -> Response {
-    let (latitude, longitude) = match resolve_coordinates(&query_param(query, "loc")) {
+/// `/weatherData`: current conditions and forecast, as the mobile app displays them.
+async fn weather_data(state: Arc<AppState>, query: String) -> Response {
+    let (latitude, longitude) = match resolve_coordinates(&query_param(&query, "loc")) {
         Ok(c) => c,
         // The original interpolated the error object, which prints as "Error".
         Err(_) => return text(200, "Error: Unable to resolve location (Error)".to_string()),
     };
-    if get_time_data((state.clock)(), latitude, longitude).is_err() {
-        return text(500, "Internal Server Error".to_string());
+    let result = tokio::task::spawn_blocking(move || -> Result<String, Response> {
+        let time = get_time_data((state.clock)(), latitude, longitude)
+            .map_err(|_| text(500, "Internal Server Error".to_string()))?;
+        let weather = bom::get_weather_data(state.source.as_ref(), &state.bom, latitude, longitude).map_err(|code| {
+            let message = match code {
+                ErrorCode::MissingWeatherField => "Necessary field(s) were missing from weather information returned by BoM.",
+                _ => "An error occurred while retrieving weather information from BoM.",
+            };
+            text(200, format!("Error: {message}"))
+        })?;
+        Ok(weather_data_json(&time, &weather, latitude, longitude))
+    })
+    .await;
+    match result {
+        Ok(Ok(body)) => json(200, body),
+        Ok(Err(response)) => response,
+        Err(err) => {
+            eprintln!("Weather data request failed: {err}");
+            text(500, "Internal Server Error".to_string())
+        }
     }
-    text(200, "Error: Selected WeatherProvider does not support getWeatherData".to_string())
+}
+
+fn weather_data_json(time: &TimeData, weather: &bom::WeatherData, latitude: f64, longitude: f64) -> String {
+    let mut body = Map::new();
+    body.insert("timezone".into(), Value::from(time.timezone));
+    body.insert("sunrise".into(), time.sunrise.map_or(Value::Null, Value::from));
+    body.insert("sunset".into(), time.sunset.map_or(Value::Null, Value::from));
+    body.insert("weatherProvider".into(), Value::from("BoM"));
+    body.insert("temp".into(), Value::from(weather.temp));
+    body.insert("humidity".into(), Value::from(weather.humidity));
+    body.insert("wind".into(), Value::from(weather.wind));
+    body.insert("description".into(), Value::from(weather.description.as_str()));
+    body.insert("icon".into(), Value::from(weather.icon.as_str()));
+    body.insert("region".into(), Value::from(weather.region.as_str()));
+    body.insert("city".into(), Value::from(weather.city.as_str()));
+    body.insert("minTemp".into(), Value::from(weather.min_temp));
+    body.insert("maxTemp".into(), Value::from(weather.max_temp));
+    body.insert("precip".into(), json_number(weather.precip));
+    let forecast: Vec<Value> = weather
+        .forecast
+        .iter()
+        .map(|day| {
+            let mut entry = Map::new();
+            entry.insert("temp_min".into(), Value::from(day.temp_min));
+            entry.insert("temp_max".into(), Value::from(day.temp_max));
+            entry.insert("date".into(), Value::from(day.date));
+            entry.insert("icon".into(), Value::from(day.icon.as_str()));
+            entry.insert("description".into(), Value::from(day.description.as_str()));
+            Value::Object(entry)
+        })
+        .collect();
+    body.insert("forecast".into(), Value::Array(forecast));
+    body.insert("location".into(), Value::Array(vec![json_number(latitude), json_number(longitude)]));
+    Value::Object(body).to_string()
 }
 
 fn baseline_eto(state: &AppState, query: &str) -> Response {
